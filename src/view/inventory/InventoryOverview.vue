@@ -2,15 +2,15 @@
   <section class="cost-page inventory-page">
     <header class="cost-page-heading">
       <div>
-        <h2>{{ isWasteView ? 'ضایعات' : 'موجودی و گردش انبار' }}</h2>
-        <p>{{ isWasteView ? 'گزارش ضایعات ثبت‌شده و هزینه مرتبط با آن‌ها.' : 'نمای فقط‌خواندنی موجودی مواد و آخرین گردش‌های ثبت‌شده.' }}</p>
+        <h2>{{ isWasteView ? 'ضایعات' : 'مانده قدیمی نامنتسب' }}</h2>
+        <p>{{ isWasteView ? 'گزارش ضایعات ثبت‌شده و هزینه مرتبط با آن‌ها.' : 'نمای فقط‌خواندنی استخر قدیمی و گردش‌های فاقد شعبه.' }}</p>
       </div>
       <button class="cost-secondary" type="button" :disabled="loading" @click="load">به‌روزرسانی</button>
     </header>
 
     <div class="inventory-scope" role="note">
-      این اطلاعات در معماری فعلی به شعبه تفکیک نمی‌شود و نباید به‌عنوان موجودی اختصاصی شعبه طالقانی تفسیر شود.
-      ثبت ورود، خروج و اصلاح موجودی همچنان باید از گردش‌های مجاز سامانه انجام شود؛ ویرایش قیمت ماده، رسید انبار نیست.
+      این مانده به شعبه اختصاص ندارد و موجودی شعبه نیست. پس از افتتاح، عملیات آن قلم در دفتر شعبه انجام می‌شود.
+      <RouterLink to="/dashboard/branch-stock">مشاهده دفتر شعبه</RouterLink>
     </div>
 
     <nav class="inventory-tabs" aria-label="بخش‌های انبار">
@@ -43,7 +43,7 @@
       </form>
 
       <section class="inventory-card">
-        <header><h3>موجودی ثبت‌شده مواد</h3><small>مقادیر پایه و تجمیعی سامانه</small></header>
+        <header><h3>مانده قدیمی مواد</h3><small>مقادیر نامنتسب به شعبه</small></header>
         <div class="inventory-table inventory-items">
           <div class="table-head"><span>ماده</span><span>موجودی</span><span>حد هشدار</span><span>وضعیت</span><span>آخرین فعالیت</span></div>
           <article v-for="item in items" :key="item.id">
@@ -63,7 +63,7 @@
       </section>
 
       <section class="inventory-card">
-        <header><h3>آخرین گردش‌ها</h3><small>بدون امکان ثبت یا اصلاح از این نمای محدود</small></header>
+        <header><h3>آخرین گردش‌های قدیمی</h3><small>گردش شعبه در دفتر جداگانه نمایش داده می‌شود</small></header>
         <div class="inventory-table inventory-movements">
           <div class="table-head"><span>ماده</span><span>نوع گردش</span><span>مقدار</span><span>مانده پس از گردش</span><span>زمان</span></div>
           <article v-for="movement in movements" :key="movement.id">
@@ -138,7 +138,7 @@ async function load() {
       const [overview, itemData, movementData] = await Promise.all([
         API.inventoryOverview(),
         API.inventoryItems({ ...filters, page: itemPagination.page, page_size: itemPagination.page_size }),
-        API.inventoryMovements({ page: 1, page_size: 12 }),
+        API.inventoryMovements({ page: 1, page_size: 12, legacy_only: 'true' }),
       ])
       if (version !== requestVersion) return
       Object.assign(summary, overview.summary || {})

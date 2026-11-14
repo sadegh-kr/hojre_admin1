@@ -18,6 +18,7 @@ export const useRestaurantStore = defineStore('restaurant', {
 
   getters: {
     activeRestaurant: state => state.restaurants.find(item => item.id === state.activeRestaurantId) || null,
+    activeRole: state => state.restaurants.find(item => item.id === state.activeRestaurantId)?.staff_role || null,
     requiresSelection: state => state.ready && state.restaurants.length > 1 && !state.activeRestaurantId,
   },
 

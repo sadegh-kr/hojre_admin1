@@ -55,11 +55,13 @@ const selectedCustomerDetails = ref(null)
 const customerDetailsLoading = ref(false)
 const customerDetailsError = ref('')
 const activeOrderBranchId = ref('')
+const posBranches = ref([])
 const posContextLoading = ref(true)
 const posContextError = ref('')
 const posReady = computed(() => Boolean(activeOrderBranchId.value) && !posContextLoading.value && !posContextError.value)
 const selectedAddress = ref('')
 const selectedDelivery = ref('takeoutN')
+let posContextGeneration = 0
 
 let customerDetailsRequestId = 0
 async function loadSelectedCustomerDetails({ resetAddress = true } = {}) {
@@ -92,6 +94,7 @@ function handleWalletSelection(selected) {
 }
 
 async function initializePosBranch() {
+  const generation = ++posContextGeneration
   activeOrderBranchId.value = ''
   posContextLoading.value = true
   posContextError.value = ''
@@ -99,15 +102,26 @@ async function initializePosBranch() {
     await restaurantContext.initialize()
     if (restaurantContext.error) throw new Error(restaurantContext.error)
 
-    const restaurant = resolveHojrehRestaurant(restaurantContext.restaurants)
-    restaurantContext.setActiveRestaurant(restaurant.id)
-
     const response = await restaurantApi.listBranch()
+    if (generation !== posContextGeneration) return
     const payload = response.data?.data || response.data
-    const { branch } = resolveTaleghaniPosBranch(restaurantContext.restaurants, payload?.results || payload || [])
+    let branch
+    if (restaurantContext.activeRole === 'barista') {
+      const restaurant = restaurantContext.activeRestaurant
+      if (!restaurant) throw new Error('رستوران مجاز را انتخاب کنید.')
+      posBranches.value = (payload?.results || payload || []).filter(item => String(item.restaurant) === String(restaurant.id))
+      if (!posBranches.value.length) throw new Error('شعبه مجازی برای ثبت سفارش پیدا نشد.')
+      branch = posBranches.value[0]
+    } else {
+      const restaurant = resolveHojrehRestaurant(restaurantContext.restaurants)
+      restaurantContext.setActiveRestaurant(restaurant.id)
+      branch = resolveTaleghaniPosBranch(restaurantContext.restaurants, payload?.results || payload || []).branch
+      posBranches.value = [branch]
+    }
     activeOrderBranchId.value = branch.id
     await Promise.all([fetchCategories(), fetchItems()])
   } catch (cause) {
+    if (generation !== posContextGeneration) return
     activeOrderBranchId.value = ''
     items.value = []
     categories.value = []
@@ -116,10 +130,32 @@ async function initializePosBranch() {
     posContextError.value = cause?.message || getApiErrorMessage(cause)
     toast.error(posContextError.value)
   } finally {
-    posContextLoading.value = false
-    if (!activeOrderBranchId.value) loading.value = false
+    if (generation === posContextGeneration) {
+      posContextLoading.value = false
+      if (!activeOrderBranchId.value) loading.value = false
+    }
   }
 }
+
+async function choosePosBranch(event) {
+  if (invoiceItems.value.length || submittingOrder.value) return
+  const branch = posBranches.value.find(item => String(item.id) === event.target.value)
+  if (!branch) return
+  activeOrderBranchId.value = branch.id
+  selectedCategory.value = ''; selectedCategoryLabel.value = ''
+  currentPage.value = 1; categoryPage.value = 1
+  await Promise.all([fetchCategories(), fetchItems()])
+}
+
+watch(() => restaurantContext.activeRestaurantId, (next, previous) => {
+  if (!previous || next === previous) return
+  invoiceItems.value = []; selectedCustomer.value = null
+  itemRequestId += 1; categoryRequestId += 1
+  items.value = []; categories.value = []; itemData.value = null; categoryData.value = null
+  activeOrderBranchId.value = ''; posContextGeneration += 1
+  if (restaurantContext.activeRole === 'purchase_manager') return
+  initializePosBranch()
+})
 
 function reorderPrevious(order) {
   let unavailable = 0
@@ -492,6 +528,7 @@ onMounted(async () => {
   await initializePosBranch()
 })
 onBeforeUnmount(() => {
+  posContextGeneration += 1
   clearTimeout(itemSearchTimer)
   clearTimeout(categorySearchTimer)
 })
@@ -512,10 +549,10 @@ onBeforeUnmount(() => {
           </div>
 
           <div class="header-actions">
-            <button type="button" class="create-product-btn" @click="openCreateProduct">
+            <button v-if="restaurantContext.activeRole !== 'barista'" type="button" class="create-product-btn" @click="openCreateProduct">
               <span aria-hidden="true">＋</span> محصول جدید
             </button>
-            <button type="button" class="manage-category-btn" @click="openCategoryManager">دسته‌بندی‌ها</button>
+            <button v-if="restaurantContext.activeRole !== 'barista'" type="button" class="manage-category-btn" @click="openCategoryManager">دسته‌بندی‌ها</button>
             <div
                 v-if="selectedCategory"
                 class="active-category-chip"
@@ -716,8 +753,9 @@ onBeforeUnmount(() => {
     <!-- سمت چپ: فاکتور -->
     <div class="invoice-section">
       <div class="pos-customer-panel">
+        <label v-if="restaurantContext.activeRole === 'barista' && posBranches.length > 1" class="pos-field">شعبه سفارش<select :value="activeOrderBranchId" :disabled="invoiceItems.length > 0 || submittingOrder" @change="choosePosBranch"><option v-for="branch in posBranches" :key="branch.id" :value="branch.id">{{ branch.name }}</option></select><small v-if="invoiceItems.length">برای تغییر شعبه ابتدا فاکتور را خالی کنید.</small></label>
         <CustomerQuickSearch v-model="selectedCustomer" :registration-source="orderType" />
-        <p v-if="posContextLoading" class="pos-context-state">در حال آماده‌سازی شعبهٔ طالقانی…</p>
+        <p v-if="posContextLoading" class="pos-context-state">در حال آماده‌سازی شعبه…</p>
         <p v-else-if="posContextError" class="pos-context-state pos-context-state--error" role="alert">{{ posContextError }}</p>
         <label v-if="orderType === 'phone' && selectedCustomerDetails?.addresses?.length" class="pos-field">آدرس تحویل
           <select v-model="selectedAddress">

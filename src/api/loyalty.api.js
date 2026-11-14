@@ -48,6 +48,7 @@ class LoyaltyAPI extends BaseAPI {
   rewards() { return this.get(`${this.basePath}rewards/`, this.scopedConfig()).then(this.unwrap) }
   createReward(data) { return this.post(`${this.basePath}rewards/`, data, this.scopedConfig()).then(this.unwrap) }
   redeemReward(id, data) { return this.post(`${this.basePath}rewards/${id}/redeem/`, data, this.scopedConfig()).then(this.unwrap) }
+  debtors(params = {}) { return this.get(`${this.basePath}debtors/`, this.scopedConfig(params)).then(this.unwrap) }
   reports(params = {}) { return this.get(`${this.basePath}reports/`, this.scopedConfig(params)).then(this.unwrap) }
 }
 

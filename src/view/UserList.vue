@@ -12,25 +12,27 @@
       <template #mobile-title="{ row }">{{ row.name || row.phone_number }}</template>
       <template #actions="{ row }"><button class="row-action" @click="openCustomer(row.id)">مشاهده</button></template>
     </AdminDataTable>
-    <UserDetailsModal v-if="selectedId" v-model="showModal" :user-id="selectedId" @close="selectedId = null" />
+    <UserDetailsModal v-if="selectedId" v-model="showModal" :user-id="selectedId" :read-only="restaurantContext.activeRole === 'barista'" @close="selectedId = null" />
   </section>
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
+import { useRestaurantStore } from '@/store/restaurant'
 import AdminDataTable from '@/components/admin/AdminDataTable.vue'
 import UserDetailsModal from '@/components/modals/user/UserDetailsModal.vue'
 import UserAPI from '@/api/user.api.js'
 import { getApiErrorMessage } from '@/api/error'
+const restaurantContext = useRestaurantStore()
 
 const rows = ref([]), total = ref(0), page = ref(1), pageSize = ref(10), ordering = ref('-created'), loading = ref(false), initialLoading = ref(true), error = ref(''), selectedId = ref(null), showModal = ref(false)
 const draft = reactive({ search: '', has_address: '', min_delivered_orders: '' })
 const applied = reactive({ search: '', has_address: '', min_delivered_orders: '' })
 const columns = [{ key: 'name', label: 'مشتری', sortable: true }, { key: 'phone_number', label: 'شماره تماس', sortable: true }, { key: 'address_count', label: 'آدرس‌ها', mobile: false }, { key: 'delivered_orders_count', label: 'سفارش تحویل‌شده', sortable: true }, { key: 'wallet_balance', label: 'کیف پول', sortable: true }, { key: 'created', label: 'عضویت', sortable: true, mobile: false }]
-let timer
+let timer, requestVersion = 0
 const hasFilters = computed(() => Object.values(applied).some(Boolean))
-function params() { const value = { page: page.value, page_size: pageSize.value, ordering: ordering.value }; Object.entries(applied).forEach(([key, item]) => { if (item !== '') value[key] = item }); return value }
-async function fetchCustomers() { loading.value = true; error.value = ''; try { const { data } = await UserAPI.getCustomerList(params()); rows.value = data.results || []; total.value = data.count || 0; page.value = data.page || page.value } catch (err) { error.value = getApiErrorMessage(err) } finally { loading.value = false; initialLoading.value = false } }
+function params() { const value = { page: page.value, page_size: pageSize.value, ordering: ordering.value, restaurant_id: restaurantContext.activeRestaurantId }; Object.entries(applied).forEach(([key, item]) => { if (item !== '') value[key] = item }); return value }
+async function fetchCustomers() { const version = ++requestVersion; loading.value = true; error.value = ''; try { const { data } = await UserAPI.getCustomerList(params()); if (version === requestVersion) { rows.value = data.results || []; total.value = data.count || 0; page.value = data.page || page.value } } catch (err) { if (version === requestVersion) error.value = getApiErrorMessage(err) } finally { if (version === requestVersion) { loading.value = false; initialLoading.value = false } } }
 function applyFilters() { Object.assign(applied, draft); page.value = 1; fetchCustomers() }
 function debouncedApply() { clearTimeout(timer); timer = setTimeout(applyFilters, 450) }
 function clearFilters() { Object.keys(draft).forEach(key => { draft[key] = ''; applied[key] = '' }); page.value = 1; fetchCustomers() }
@@ -41,7 +43,8 @@ function openCustomer(id) { selectedId.value = id; showModal.value = true }
 function formatDate(value) { return value ? new Intl.DateTimeFormat('fa-IR-u-ca-persian', { dateStyle: 'medium', timeZone: 'Asia/Tehran' }).format(new Date(value)) : '—' }
 function formatNumber(value) { return Number(value || 0).toLocaleString('fa-IR') }
 function formatMoney(value) { return `${formatNumber(value)} تومان` }
-onMounted(fetchCustomers); onBeforeUnmount(() => clearTimeout(timer))
+watch(() => restaurantContext.activeRestaurantId, () => { requestVersion++; rows.value = []; selectedId.value = null; showModal.value = false; page.value = 1; fetchCustomers() })
+onMounted(fetchCustomers); onBeforeUnmount(() => { requestVersion++; clearTimeout(timer) })
 </script>
 
 <style scoped>

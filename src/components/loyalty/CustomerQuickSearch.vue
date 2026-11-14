@@ -20,6 +20,7 @@ const restaurantStore = useRestaurantStore()
 let timer
 let searchRequestId = 0
 let recentRequestId = 0
+let registrationRequestId = 0
 
 function uniqueCustomers(customers) {
   const seen = new Set()
@@ -59,27 +60,35 @@ async function loadRecentCustomers() {
   }
 }
 
-watch(query, value => {
+function searchCustomers(value) {
   const requestId = ++searchRequestId
   clearTimeout(timer)
   results.value = []
   loading.value = false
   error.value = ''
   if (value.trim().length < 2) return
+  loading.value = true
   timer = setTimeout(async () => {
-    loading.value = true
     try {
       const data = await loyaltyApi.searchCustomers(value.trim())
-      if (requestId === searchRequestId) results.value = (data.results || []).slice(0, 4)
+      if (requestId === searchRequestId) results.value = data.results || []
     } catch (cause) {
       if (requestId === searchRequestId) error.value = getApiErrorMessage(cause)
     } finally {
       if (requestId === searchRequestId) loading.value = false
     }
-  }, 350)
-})
+  }, 300)
+}
+watch(query, searchCustomers)
 
-watch(() => restaurantStore.activeRestaurantId, restaurantId => {
+watch(() => restaurantStore.activeRestaurantId, (restaurantId, previousRestaurantId) => {
+  if (previousRestaurantId !== undefined && restaurantId !== previousRestaurantId) {
+    registrationRequestId += 1
+    registering.value = false
+    closeRegistration(true)
+    if (props.modelValue) emit('update:modelValue', null)
+  }
+  searchCustomers(query.value)
   if (restaurantId) loadRecentCustomers()
   else {
     recentRequestId += 1
@@ -87,7 +96,11 @@ watch(() => restaurantStore.activeRestaurantId, restaurantId => {
     recentLoading.value = false
   }
 }, { immediate: true })
-onBeforeUnmount(() => clearTimeout(timer))
+onBeforeUnmount(() => { clearTimeout(timer); searchRequestId += 1; recentRequestId += 1; registrationRequestId += 1 })
+
+function customerCode(customer) {
+  return customer.phone_last_four || customer.masked_phone?.slice(-4) || 'نامشخص'
+}
 
 function openRegistration() {
   registration.value = { phone_number: query.value, name: '' }
@@ -106,6 +119,7 @@ function closeRegistration(force = false) {
 
 async function register() {
   if (registering.value) return
+  const requestId = ++registrationRequestId
   registering.value = true
   error.value = ''
   phoneError.value = ''
@@ -114,15 +128,17 @@ async function register() {
       ...registration.value,
       registration_source: props.registrationSource,
     })
+    if (requestId !== registrationRequestId) return
     recentCustomers.value = uniqueCustomers([data.customer, ...recentCustomers.value]).slice(0, 3)
     closeRegistration(true)
     selectCustomer(data.customer)
   } catch (cause) {
+    if (requestId !== registrationRequestId) return
     const messages = cause.response?.data?.phone_number || cause.response?.data?.errors?.phone_number
     if (messages) phoneError.value = Array.isArray(messages) ? messages[0] : String(messages)
     else error.value = getApiErrorMessage(cause)
   } finally {
-    registering.value = false
+    if (requestId === registrationRequestId) registering.value = false
   }
 }
 watch(() => registration.value.phone_number, () => { phoneError.value = '' })
@@ -134,7 +150,7 @@ watch(() => registration.value.phone_number, () => { phoneError.value = '' })
       <div class="selected-customer">
         <div class="selected-customer__identity">
           <strong>{{ modelValue.name || 'مشتری بدون نام' }}</strong>
-          <span>{{ modelValue.masked_phone }} · {{ modelValue.tier_name || 'بدون سطح' }}</span>
+          <span><bdi dir="ltr">{{ modelValue.masked_phone }}</bdi> · کد مشتری: <bdi dir="ltr">{{ customerCode(modelValue) }}</bdi> · {{ modelValue.tier_name || 'بدون سطح' }}</span>
         </div>
         <div class="selected-customer__actions">
           <span>{{ Number(modelValue.points || 0).toLocaleString('fa-IR') }} امتیاز</span>
@@ -145,7 +161,7 @@ watch(() => registration.value.phone_number, () => { phoneError.value = '' })
 
     <template v-else>
       <div class="quick-search-row">
-        <input v-model="query" type="search" inputmode="search" autocomplete="off" placeholder="جستجوی نام، موبایل یا کد عضویت" aria-label="جستجوی مشتری">
+        <input v-model="query" type="search" inputmode="search" autocomplete="off" placeholder="نام، شماره موبایل یا چهار رقم آخر" aria-label="جستجوی مشتری">
         <button type="button" class="new-customer-button" @click="openRegistration">مشتری جدید</button>
       </div>
 
@@ -156,7 +172,7 @@ watch(() => registration.value.phone_number, () => { phoneError.value = '' })
       <div v-if="results.length" class="search-results" role="listbox">
         <p v-if="results.length > 1" class="ambiguity">مشتری صحیح را انتخاب کنید.</p>
         <button v-for="customer in results" :key="customer.customer_id" type="button" @click="selectCustomer(customer)">
-          <span class="customer-result__identity"><strong>{{ customer.name || 'بدون نام' }}</strong><small>{{ customer.masked_phone }} · {{ customer.membership_code }}</small></span>
+          <span class="customer-result__identity"><strong>{{ customer.name || 'بدون نام' }}</strong><small><bdi dir="ltr">{{ customer.masked_phone }}</bdi> · کد مشتری: <bdi dir="ltr">{{ customerCode(customer) }}</bdi></small></span>
           <span class="customer-result__meta">{{ customer.tier_name || 'عادی' }} · {{ Number(customer.points).toLocaleString('fa-IR') }}</span>
         </button>
       </div>

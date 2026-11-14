@@ -26,10 +26,10 @@ test('inline category creation selects the result without rehydrating the materi
   assert.match(api, /createMaterialCategory\(data\)/)
 })
 
-test('actual spoilage uses the dedicated operational event and never the stock-ledger endpoint', () => {
+test('actual spoilage uses the dedicated operational event and describes the branch ledger effect', () => {
   assert.match(materials, /<IngredientWasteModal/)
   assert.match(materials, /API\.createIngredientWaste/)
-  assert.match(materials, /موجودی فیزیکی را کم نمی‌کند/)
+  assert.match(materials, /ضایعات ماده افتتاح‌شده از موجودی همان شعبه کسر می‌شود/)
   assert.doesNotMatch(materials, /API\.inventoryWaste\(/)
 })
 

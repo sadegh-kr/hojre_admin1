@@ -44,7 +44,8 @@ const transitions = { pending: ['prep', 'cancel'], prep: ['send', 'cancel'], sen
 const availableStatuses = computed(() => {
   const current = order.value
   if (!current) return []
-  const pickup = current.order_type === 'online' && current.delivery === 'dine-in'
+  const pickup = (current.order_type === 'online' && current.delivery === 'dine-in') ||
+    (current.order_type === 'in_store' && ['takeoutN', 'takeoutP', 'dine-in'].includes(current.delivery))
   const next = pickup && current.status === 'prep'
     ? ['deliver', 'cancel']
     : (transitions[current.status] || [])

@@ -1,7 +1,7 @@
 <template>
   <section class="cost-page">
     <header class="cost-page-heading">
-      <div><h2>مواد اولیه</h2><p>با ثبت ماده اولیه، قیمت هر واحد محاسبه و ذخیره می‌شود و ماده برای استفاده در دستور تولید در دسترس خواهد بود.</p></div>
+      <div><h2>مدیریت مواد اولیه</h2><p>با ثبت ماده اولیه، قیمت هر واحد محاسبه و ذخیره می‌شود و ماده برای استفاده در دستور تولید در دسترس خواهد بود.</p></div>
       <button class="cost-primary" @click="openCreate">ماده اولیه جدید</button>
     </header>
 
@@ -11,7 +11,7 @@
     </nav>
 
     <div v-if="context.branch_name" class="operational-context" role="status">
-      ثبت ضایعات در این صفحه یک رویداد مستقل است و موجودی فیزیکی را کم نمی‌کند.
+      ضایعات ماده افتتاح‌شده از موجودی همان شعبه کسر می‌شود؛ ماده افتتاح‌نشده فقط رویداد ضایعات دارد.
     </div>
     <div v-if="legacyUnscopedCount" class="legacy-note" role="note">
       {{ number(legacyUnscopedCount) }} ماده تاریخی فاقد مالکیت قابل اثبات است و برای جلوگیری از اختلاط اطلاعات مجموعه‌ها در عملیات جدید نمایش داده نمی‌شود.

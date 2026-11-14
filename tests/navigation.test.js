@@ -7,13 +7,17 @@ const router = readFileSync(new URL('../src/router/index.js', import.meta.url), 
 
 test('new order keeps the existing POS route and recipe has its own link', () => {
   assert.match(router, /path:\s*"item-list",\s*component:\s*ItemList/)
-  assert.match(sidebar, /label:\s*'سفارش جدید',\s*to:\s*'\/dashboard\/item-list'/)
+  const orders = readFileSync(new URL('../src/view/ResturantOrderList.vue', import.meta.url), 'utf8')
+  assert.match(orders, /<RouterLink v-if="auth\.isAdmin"[^>]*to="\/dashboard\/item-list">سفارش جدید<\/RouterLink>/)
+  assert.doesNotMatch(sidebar, /label:\s*'سفارش جدید'/)
+  assert.match(sidebar, /label: 'اصلی', items: \[\{ label: 'داشبورد'.*\{ label: 'سفارش‌ها', to: '\/dashboard\/orders'.*\{ label: 'مشتریان'/)
   assert.match(sidebar, /label:\s*'دستور تولید',\s*to:\s*'\/dashboard\/inventory\/recipes'/)
 })
 
-test('inventory navigation has exactly two owner-only entries', () => {
-  const inventorySection = sidebar.match(/\{ label: 'انبار', owner: true, items: \[(.*?)\n  \] \}/s)?.[1] || ''
-  assert.equal([...inventorySection.matchAll(/\{ label:/g)].length, 2)
+test('inventory navigation preserves existing owner-only pages and exposes the product catalog', () => {
+  const inventorySection = sidebar.match(/\{ label: 'انبار و محصولات', owner: true, items: \[(.*?)\n  \] \}/s)?.[1] || ''
+  assert.equal([...inventorySection.matchAll(/\{ label:/g)].length, 3)
+  assert.match(inventorySection, /\/dashboard\/cost-control\/products/)
   assert.match(inventorySection, /\/dashboard\/inventory\/materials/)
   assert.match(inventorySection, /\/dashboard\/inventory\/recipes/)
   assert.match(router, /path:\s*"inventory",[\s\S]*?meta:\s*\{ requiresOwner:\s*true \}/)

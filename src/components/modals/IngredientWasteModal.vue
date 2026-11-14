@@ -5,7 +5,7 @@
     </template>
 
     <form id="ingredient-waste-form" dir="rtl" novalidate @submit.prevent="submit">
-      <div class="notice">این ثبت فقط یک رویداد هزینه‌ای و قابل پیگیری است و از موجودی فیزیکی کم نمی‌کند.</div>
+      <div class="notice">برای ماده افتتاح‌شده، ضایعات از موجودی شعبه کسر می‌شود؛ در غیر این صورت فقط رویداد ثبت می‌شود.</div>
       <div v-if="serverError" class="error" role="alert">{{ serverError }}</div>
       <div class="grid">
         <label>مقدار ضایعات <b>الزامی</b><input v-model="form.quantity" type="number" min="0.001" step="0.001" inputmode="decimal"/><em v-if="errors.quantity">{{ errors.quantity }}</em></label>

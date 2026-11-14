@@ -16,6 +16,8 @@ import ItemList from "@/view/ItemList.vue";
 import ExpensivList from "@/view/ExpensivList.vue";
 import ProductManagement from "@/view/ProductManagement.vue";
 import AdminAccess from "@/view/AdminAccess.vue";
+import { useRestaurantStore } from '@/store/restaurant'
+import { roleHome, roleMayVisit } from '@/utils/staffNavigation'
 
 const CostOverview = () => import("@/view/cost/CostOverview.vue");
 const CostProducts = () => import("@/view/cost/CostProducts.vue");
@@ -56,6 +58,10 @@ const routes = [
             { path: "restaurant/order-list/:restaurantId", redirect: to => ({ path: '/dashboard/orders', query: { branch: to.params.restaurantId } }) },
             { path: "user-list", component: UserList, props: true },
             { path: "item-list", component: ItemList, props: true },
+            { path: "staff-pending", component: () => import('@/view/StaffPending.vue'), meta: { requiresAdmin: true } },
+            { path: "branch-stock", component: () => import('@/view/BranchPurchasing.vue'), props: { mode: 'inventory' }, meta: { requiresAdmin: true } },
+            { path: "invoice-drafts", component: () => import('@/view/BranchPurchasing.vue'), props: { mode: 'invoices' }, meta: { requiresAdmin: true } },
+            { path: "staff-ingredients", component: () => import('@/view/StaffIngredients.vue'), meta: { requiresAdmin: true } },
             { path: "finance/statistics", component: FinancialStatistics, meta: { requiresOwner: true } },
             {
                 path: "cost-control",
@@ -123,12 +129,20 @@ const router = createRouter({
 });
 
 // مسیریابی محافظت شده
-router.beforeEach((to, from, next) => {
+router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore()
 
     if (to.path.startsWith('/dashboard') && !authStore.isAuthenticated) {
         // اگر لاگین نکرده → هدایت به لاگین
         next('/login')
+    } else if (to.path.startsWith('/dashboard') && authStore.isAuthenticated) {
+        const context = useRestaurantStore()
+        await context.initialize()
+        const role = context.activeRole
+        if (role && !roleMayVisit(role, to.path)) next(roleHome(role))
+        else if (to.matched.some(record => record.meta.requiresAdmin) && !authStore.isAdmin) next('/dashboard')
+        else if (to.matched.some(record => record.meta.requiresOwner) && !authStore.canAccessFinancials) next('/dashboard')
+        else next()
     } else if (to.matched.some(record => record.meta.requiresAdmin) && !authStore.isAdmin) {
         next('/dashboard')
     } else if (to.matched.some(record => record.meta.requiresOwner) && !authStore.canAccessFinancials) {

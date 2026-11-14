@@ -13,7 +13,7 @@ test('materials and recipes use automatic operational context without a branch s
   assert.match(materials, /context\.branch_name/)
   assert.doesNotMatch(materials, /\{\{ context\.restaurant_name \}\} · \{\{ context\.branch_name \}\}/)
   assert.doesNotMatch(wasteModal, /شعبه طالقانی/)
-  assert.match(materials, /ثبت ضایعات در این صفحه یک رویداد مستقل است/)
+  assert.match(materials, /ضایعات ماده افتتاح‌شده از موجودی همان شعبه کسر می‌شود/)
   assert.match(materials, /ماده تاریخی فاقد مالکیت قابل اثبات است/)
   assert.doesNotMatch(materials, /v-model(?:\.trim)?="[^\"]*branch/)
   assert.doesNotMatch(recipe, /v-model(?:\.trim)?="[^\"]*branch/)
@@ -24,7 +24,7 @@ test('waste form keeps units, reason, Jalali date, time and idempotency', () => 
     assert.match(wasteModal, new RegExp(marker.replace('.', '\\.')))
   }
   assert.match(wasteModal, /normalizedQuantity/)
-  assert.match(wasteModal, /موجودی فیزیکی کم نمی‌کند/)
+  assert.match(wasteModal, /ضایعات از موجودی شعبه کسر می‌شود/)
 })
 
 test('waste API and charts use real scoped events and separated units', () => {

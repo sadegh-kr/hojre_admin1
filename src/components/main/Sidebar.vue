@@ -1,7 +1,7 @@
 <template>
   <aside class="sidebar" :class="{ collapsed: isCollapsed, open: isMobileOpen }" dir="rtl">
     <div class="sidebar-brand"><div v-if="!isCollapsed || isMobileOpen"><strong>کافه‌حجره</strong><span>مدیریت رستوران</span></div><button class="icon-btn admin-icon-button" @click="toggle" :aria-label="isCollapsed ? 'باز کردن سایدبار' : 'بستن سایدبار'"><AppIcon name="menu-toggle" /></button></div>
-    <nav aria-label="منوی مدیریت"><template v-for="section in visibleSections" :key="section.label"><p v-if="!isCollapsed || isMobileOpen" class="section-title">{{ section.label }}</p><template v-for="item in section.items" :key="item.key || item.to"><div v-if="item.children" class="nav-group" :class="{ active: isCurrent(item) }"><button type="button" class="nav-link nav-parent" :class="{ active: isCurrent(item) }" :aria-label="item.label" :aria-expanded="isGroupOpen(item)" @click="toggleGroup(item)"><AppIcon :name="item.icon" class="nav-icon" /><span v-if="!isCollapsed || isMobileOpen" class="parent-label">{{ item.label }}</span><AppIcon v-if="!isCollapsed || isMobileOpen" name="chevron" class="chevron" :class="{ expanded: isGroupOpen(item) }" /></button><div v-if="isGroupOpen(item) && (!isCollapsed || isMobileOpen)" class="submenu"><RouterLink v-for="child in item.children" :key="child.to" :to="child.to" class="submenu-link" :class="{ active: isCurrent(child) }" @click="$emit('close-mobile-sidebar')"><span>{{ child.label }}</span><span v-if="child.warningBadge && pricingWarningCount > 0" class="pricing-warning-badge" aria-hidden="true">{{ pricingWarningLabel }}</span><span v-if="child.warningBadge && pricingWarningCount > 0" class="sr-only">{{ pricingWarningCount }} پیشنهاد قیمت نیازمند بررسی</span></RouterLink></div></div><RouterLink v-else :to="item.to" class="nav-link" :class="{ active: isCurrent(item) }" :aria-label="item.label" @click="$emit('close-mobile-sidebar')"><AppIcon :name="item.icon" class="nav-icon" /><span v-if="!isCollapsed || isMobileOpen">{{ item.label }}</span></RouterLink></template></template></nav>
+    <nav v-if="activeRole === 'purchase_manager'" aria-label="منوی مدیریت"><p v-if="!isCollapsed || isMobileOpen" class="section-title">انبار و محصولات</p><RouterLink v-for="item in purchaseItems" :key="item.to" :to="item.to" class="nav-link" @click="$emit('close-mobile-sidebar')"><AppIcon name="bag" class="nav-icon" /><span v-if="!isCollapsed || isMobileOpen">{{ item.label }}</span></RouterLink></nav><nav v-else aria-label="منوی مدیریت"><template v-for="section in visibleSections" :key="section.label"><p v-if="!isCollapsed || isMobileOpen" class="section-title">{{ section.label }}</p><template v-for="item in section.items" :key="item.key || item.to"><div v-if="item.children" class="nav-group" :class="{ active: isCurrent(item) }"><button type="button" class="nav-link nav-parent" :class="{ active: isCurrent(item) }" :aria-label="item.label" :aria-expanded="isGroupOpen(item)" @click="toggleGroup(item)"><AppIcon :name="item.icon" class="nav-icon" /><span v-if="!isCollapsed || isMobileOpen" class="parent-label">{{ item.label }}</span><AppIcon v-if="!isCollapsed || isMobileOpen" name="chevron" class="chevron" :class="{ expanded: isGroupOpen(item) }" /></button><div v-if="isGroupOpen(item) && (!isCollapsed || isMobileOpen)" class="submenu"><RouterLink v-for="child in item.children" :key="child.to" :to="child.to" class="submenu-link" :class="{ active: isCurrent(child) }" @click="$emit('close-mobile-sidebar')"><span>{{ child.label }}</span><span v-if="child.warningBadge && pricingWarningCount > 0" class="pricing-warning-badge" aria-hidden="true">{{ pricingWarningLabel }}</span><span v-if="child.warningBadge && pricingWarningCount > 0" class="sr-only">{{ pricingWarningCount }} پیشنهاد قیمت نیازمند بررسی</span></RouterLink></div></div><RouterLink v-else :to="item.to" class="nav-link" :class="{ active: isCurrent(item) }" :aria-label="item.label" @click="$emit('close-mobile-sidebar')"><AppIcon :name="item.icon" class="nav-icon" /><span v-if="!isCollapsed || isMobileOpen">{{ item.label }}</span></RouterLink></template></template></nav>
     <div class="sidebar-footer"><span v-if="!isCollapsed || isMobileOpen" class="sidebar-user"><AppIcon name="user" />{{ userName }}</span><HojrehSidebarArt v-if="!isCollapsed || isMobileOpen" /><button class="logout admin-button admin-button--ghost admin-button--sm" @click="logout" aria-label="خروج از حساب"><AppIcon name="logout" /><span v-if="!isCollapsed || isMobileOpen">خروج</span></button></div>
   </aside>
 </template>
@@ -14,19 +14,23 @@ import AppIcon from '@/components/common/AppIcon.vue'
 import HojrehSidebarArt from '@/components/main/HojrehSidebarArt.vue'
 import API from '@/api/product-cost.api.js'
 import { pricingWarningEvent } from '@/utils/pricingWarnings'
+import { useRestaurantStore } from '@/store/restaurant'
+import { roleMayVisit } from '@/utils/staffNavigation'
 const props = defineProps({ isMobileOpen: Boolean, isCollapsed: Boolean })
 const emit = defineEmits(['sidebar-collapsed', 'close-mobile-sidebar'])
 const router = useRouter(), route = useRoute(), auth = useAuthStore()
+const restaurantContext = useRestaurantStore()
+const activeRole = computed(() => restaurantContext.activeRole)
 const isAdmin = computed(() => auth.isAdmin)
 const canAccessFinancials = computed(() => auth.canAccessFinancials)
 const userName = computed(() => auth.user?.fullname || auth.user?.full_name || auth.user?.phone_number || 'مدیر')
+const purchaseItems = [{ label: 'انبار', to: '/dashboard/branch-stock', icon: 'bag' }, { label: 'ثبت فاکتور', to: '/dashboard/invoice-drafts', icon: 'bag' }]
 const sections = [
   { label: 'اصلی', items: [{ label: 'داشبورد', to: '/dashboard', icon: 'home', exact: true }, { label: 'سفارش‌ها', to: '/dashboard/orders', icon: 'orders' }, { label: 'مشتریان', to: '/dashboard/user-list', icon: 'users' }] },
-  { label: 'اقلام منو', items: [
-    { label: 'سفارش جدید', to: '/dashboard/item-list', icon: 'menu' },
-  ] },
-  { label: 'انبار', owner: true, items: [
-    { label: 'مواد اولیه', to: '/dashboard/inventory/materials', icon: 'bag' },
+  { label: 'انبار و محصولات', owner: true, items: [
+    ...purchaseItems,
+    { label: 'اقلام منو', to: '/dashboard/cost-control/products', icon: 'menu' },
+    { label: 'مدیریت مواد اولیه', to: '/dashboard/inventory/materials', icon: 'bag' },
     { label: 'دستور تولید', to: '/dashboard/inventory/recipes', icon: 'chart' },
   ] },
   { label: 'باشگاه مشتریان', items: [{ key: 'loyalty-club', label: 'باشگاه مشتریان', icon: 'star', children: [
@@ -49,12 +53,22 @@ const sections = [
   { label: 'دسترسی‌ها', owner: true, items: [{ label: 'مدیریت مدیران', to: '/dashboard/admin-access', icon: 'admin' }] },
 ]
 const isVisible = item => (!item.admin || isAdmin.value) && (!item.owner || canAccessFinancials.value)
-const visibleSections = computed(() => sections.filter(isVisible).map(section => ({
+const visibleSections = computed(() => {
+  if (activeRole.value === 'barista') return sections.filter(section => ['اصلی', 'انبار و محصولات', 'باشگاه مشتریان'].includes(section.label)).map(section => {
+    if (section.label === 'انبار و محصولات') return { ...section, items: [
+      { label: 'اقلام منو', to: '/dashboard/item-list', icon: 'menu' },
+      { label: 'مواد اولیه', to: '/dashboard/staff-ingredients', icon: 'bag' },
+    ] }
+    return { ...section, items: section.items.map(item => item.children
+      ? { ...item, children: item.children.filter(child => roleMayVisit('barista', child.to)) } : item) }
+  })
+  return sections.filter(isVisible).map(section => ({
   ...section,
   items: section.items.filter(isVisible).map(item => item.children
     ? { ...item, children: item.children.filter(isVisible) }
     : item),
-})).filter(section => section.items.length))
+  })).filter(section => section.items.length)
+})
 const initialGroups = []
 if (route.path.startsWith('/dashboard/cost-control')) initialGroups.push('cost-management')
 if (route.path.startsWith('/dashboard/loyalty')) initialGroups.push('loyalty-club')
@@ -108,6 +122,7 @@ function logout() { auth.logout(); emit('close-mobile-sidebar'); router.push('/l
 .sidebar-brand span{display:block;font-size:.75rem;color:var(--on-brand);opacity:.78}
 .sidebar-brand .icon-btn.admin-icon-button{width:32px!important;height:32px!important;border-color:#ffffff26!important;background:#ffffff0c;color:var(--on-brand)}
 .sidebar nav{flex:1 1 auto;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;padding:10px 14px 24px;scrollbar-width:thin}
+.nav-disabled{opacity:.6;cursor:not-allowed}.nav-disabled small{display:block;font-size:.65rem;color:var(--muted)}
 .section-title{display:flex;align-items:center;gap:.6rem;margin:22px 8px 10px;font-size:.68rem;color:var(--muted);font-weight:600}
 .section-title::after{content:'';height:1px;background:var(--border);flex:1}
 .section-title:first-child{margin-top:8px}

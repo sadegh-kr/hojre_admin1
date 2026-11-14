@@ -51,6 +51,7 @@ import { useAuthStore } from '@/store/auth'
 import OrderAPI from '@/api/order.api.js'
 import { useCostToast } from '@/composables/useCostToast'
 import { buildOnlineOrderMessage, createOnlineOrderPoller, onlineOrderCursorKey } from '@/utils/onlineOrderNotifications'
+import { roleHome, roleMayVisit } from '@/utils/staffNavigation'
 
 const restaurantContext = useRestaurantStore()
 const auth = useAuthStore()
@@ -73,7 +74,7 @@ onUnmounted(() => {
 function restartOnlineOrderWatcher() {
   onlineOrderPoller?.stop()
   onlineOrderPoller = null
-  if (!auth.isAuthenticated || !auth.isAdmin || !restaurantContext.ready || !restaurantContext.activeRestaurantId) return
+  if (!auth.isAuthenticated || !auth.isAdmin || !restaurantContext.ready || !restaurantContext.activeRestaurantId || restaurantContext.activeRole === 'purchase_manager') return
   const restaurantId = restaurantContext.activeRestaurantId
   onlineOrderPoller = createOnlineOrderPoller({
     fetchBatch: cursor => OrderAPI.getOnlineOrderNotifications(restaurantId, cursor),
@@ -92,7 +93,12 @@ watch([
   () => auth.isAdmin,
   () => restaurantContext.ready,
   () => restaurantContext.activeRestaurantId,
+  () => restaurantContext.activeRole,
 ], restartOnlineOrderWatcher, { immediate: true })
+
+watch(() => [restaurantContext.activeRestaurantId, restaurantContext.activeRole], ([id, role]) => {
+  if (id && role && !roleMayVisit(role, route.path)) router.replace(roleHome(role))
+})
 
 function startNewSession() {
   restaurantContext.reset()

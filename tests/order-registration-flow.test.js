@@ -37,8 +37,9 @@ test('the shared top-level toast remains mounted across the POS route transition
   assert.match(toast, /window\.setTimeout\(\(\) => dismiss\(id\), 4500\)/)
 })
 
-test('sidebar preserves the POS route while exposing it as a new order action', () => {
-  assert.match(sidebar, /label:\s*'سفارش جدید',\s*to:\s*'\/dashboard\/item-list'/)
+test('orders page exposes the existing POS route as a new order action', () => {
+  assert.match(orderList, /<RouterLink v-if="auth\.isAdmin"[^>]*to="\/dashboard\/item-list">سفارش جدید<\/RouterLink>/)
+  assert.doesNotMatch(sidebar, /label:\s*'سفارش جدید'/)
   assert.match(itemList, /resolveTaleghaniPosBranch/)
   assert.doesNotMatch(itemList, /v-model(?:\.trim)?="activeOrderBranchId"/)
 })

@@ -83,7 +83,7 @@
                       class="edit-input"
                       placeholder="نام کاربر"
                   >
-                  <button @click="toggleEdit('name')" class="edit-icon-btn">
+                  <button v-if="!readOnly" @click="toggleEdit('name')" class="edit-icon-btn">
                     ✏️
                   </button>
                 </div>
@@ -100,7 +100,7 @@
                       placeholder="شماره موبایل"
                       dir="ltr"
                   >
-                  <button @click="toggleEdit('phone')" class="edit-icon-btn">
+                  <button v-if="!readOnly" @click="toggleEdit('phone')" class="edit-icon-btn">
                     ✏️
                   </button>
                 </div>
@@ -138,13 +138,13 @@
                       class="edit-input"
                       placeholder="نام رستوران"
                   >
-                  <button @click="toggleEdit('restaurant')" class="edit-icon-btn">
+                  <button v-if="!readOnly" @click="toggleEdit('restaurant')" class="edit-icon-btn">
                     ✏️
                   </button>
                 </div>
               </div>
 
-              <div class="info-row">
+              <div v-if="!readOnly" class="info-row">
                 <span class="row-label">کد کاربر:</span>
                 <div class="row-value-editable">
                   <span v-if="!editing.code" class="row-value">{{ user.code || 'ثبت نشده' }}</span>
@@ -155,7 +155,7 @@
                       placeholder="کد کاربر"
                       dir="ltr"
                   >
-                  <button @click="toggleEdit('code')" class="edit-icon-btn">
+                  <button v-if="!readOnly" @click="toggleEdit('code')" class="edit-icon-btn">
                     ✏️
                   </button>
                 </div>
@@ -172,7 +172,7 @@
                       type="date"
                       dir="ltr"
                   >
-                  <button @click="toggleEdit('expiry')" class="edit-icon-btn">
+                  <button v-if="!readOnly" @click="toggleEdit('expiry')" class="edit-icon-btn">
                     ✏️
                   </button>
                 </div>
@@ -252,7 +252,7 @@
         <div v-else class="no-address">
           <div class="no-address-icon">📍</div>
           <p>هیچ آدرسی ثبت نشده است</p>
-          <button class="add-address-btn">+ افزودن آدرس جدید</button>
+          <button v-if="!readOnly" class="add-address-btn">+ افزودن آدرس جدید</button>
         </div>
       </div>
 
@@ -264,12 +264,12 @@
           <span class="btn-badge">{{ user.order_count || 0 }}</span>
         </button>
 
-        <button @click="exportUserData" class="action-button secondary">
+        <button v-if="!readOnly" @click="exportUserData" class="action-button secondary">
           <span class="btn-icon">📥</span>
           <span class="btn-text">خروجی اطلاعات</span>
         </button>
 
-        <button @click="sendNotification" class="action-button info">
+        <button v-if="!readOnly" @click="sendNotification" class="action-button info">
           <span class="btn-icon">🔔</span>
           <span class="btn-text">ارسال نوتیفیکیشن</span>
         </button>
@@ -298,6 +298,7 @@ import BaseModal from '../BaseModal.vue';
 import UserApi from '@/api/user.api.js';
 import UserOrderList from './UserOrderList.vue';
 const props = defineProps({
+  readOnly: { type: Boolean, default: false },
   userId: {
     type: [String, Number],
     default: null
