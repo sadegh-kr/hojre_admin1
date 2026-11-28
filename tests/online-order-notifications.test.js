@@ -60,3 +60,31 @@ test('global layout owns watcher and clickable top-left host uses orders route',
   assert.match(host, /left:max\(1rem,env\(safe-area-inset-left\)\)/)
   assert.match(host, /@click="activate\(toast\)"/)
 })
+
+test('polling resumes from the last delivered page after reconnect', async () => {
+  const created = '2026-01-01T00:00:00Z'
+  let stored = JSON.stringify({ created, number: 0, id: '' })
+  const storage = { getItem: () => stored, setItem: (_, value) => { stored = value }, removeItem: () => { stored = null } }
+  const notified = []
+  const requested = []
+  const options = {
+    fetchBatch: async cursor => {
+      requested.push(cursor.number)
+      if (cursor.number === 10002) return { orders: [], cursor, has_more: false }
+      const number = cursor.number === 0 ? 10001 : 10002
+      const id = String(number)
+      return { orders: [{ id }], cursor: { number, created, id }, has_more: number === 10001 }
+    },
+    notify: order => notified.push(order.id), storage, storageKey: 'cursor',
+  }
+  const first = createOnlineOrderPoller({ ...options, ...targets() })
+  first.start()
+  await new Promise(resolve => setImmediate(resolve))
+  first.stop()
+  const reconnected = createOnlineOrderPoller({ ...options, ...targets() })
+  reconnected.start()
+  await new Promise(resolve => setImmediate(resolve))
+  reconnected.stop()
+  assert.deepEqual(requested, [0, 10001, 10002])
+  assert.deepEqual(notified, ['10001', '10002'])
+})

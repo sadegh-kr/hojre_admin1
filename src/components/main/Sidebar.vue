@@ -51,6 +51,10 @@ const sections = [
     { label: 'گزارش‌های هزینه', to: '/dashboard/cost-control/reports' },
   ] }] },
   { label: 'دسترسی‌ها', owner: true, items: [{ label: 'مدیریت مدیران', to: '/dashboard/admin-access', icon: 'admin' }] },
+  { label: 'تنظیمات', owner: true, items: [
+    { label: 'درگاه پرداخت', to: '/dashboard/settings/payment-gateway', icon: 'admin' },
+    { label: 'پیامک و ورود کاربران', to: '/dashboard/settings/sms', icon: 'admin' },
+  ] },
 ]
 const isVisible = item => (!item.admin || isAdmin.value) && (!item.owner || canAccessFinancials.value)
 const visibleSections = computed(() => {

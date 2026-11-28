@@ -169,7 +169,7 @@
 
       <!-- فوتر -->
       <div class="footer">
-        <p class="copyright">© 1404 کافه حجره - تمامی حقوق محفوظ است</p>
+        <p class="copyright">© 1405 کافه حجره - تمامی حقوق محفوظ است</p>
        
         <p class="security-info">
           <span class="security-icon">

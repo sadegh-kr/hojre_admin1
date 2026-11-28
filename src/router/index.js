@@ -100,6 +100,8 @@ const routes = [
             { path: "products/ingredients", redirect: "/dashboard/cost-control/materials" },
             { path: "products/overheads", redirect: "/dashboard/cost-control/overheads" },
             { path: "admin-access", component: AdminAccess, meta: { requiresOwner: true } },
+            { path: "settings/payment-gateway", component: () => import('@/view/PaymentGateway.vue'), meta: { requiresOwner: true } },
+            { path: "settings/sms", component: () => import('@/view/SMSSettings.vue'), meta: { requiresOwner: true } },
             { path: "loyalty", component: LoyaltyOverview, meta: { requiresAdmin: true } },
             { path: "loyalty/customers", component: LoyaltyMembers, meta: { requiresAdmin: true } },
             { path: "loyalty/customers/new", component: LoyaltyCustomerCreate, meta: { requiresAdmin: true } },

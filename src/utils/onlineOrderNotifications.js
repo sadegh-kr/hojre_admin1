@@ -55,8 +55,8 @@ export function createOnlineOrderPoller({
         const orders = Array.isArray(payload?.orders) ? payload.orders : []
         for (const order of orders) {
           if (!order?.id || notified.has(order.id)) continue
-          notified.add(order.id)
           notify(order)
+          notified.add(order.id)
         }
         if (payload?.cursor?.created && typeof payload.cursor.id === 'string') {
           cursor = payload.cursor
