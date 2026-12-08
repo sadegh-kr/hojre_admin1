@@ -15,7 +15,7 @@ import restaurantApi from '@/api/restaurant.api'
 import loyaltyApi from '@/api/loyalty.api'
 import CustomerQuickSearch from '@/components/loyalty/CustomerQuickSearch.vue'
 import { useRestaurantStore } from '@/store/restaurant'
-import { resolveHojrehRestaurant, resolveTaleghaniPosBranch } from '@/utils/posBranchContext'
+
 
 // ========== حالت‌ها ==========
 const loading = ref(true)
@@ -94,6 +94,7 @@ function handleWalletSelection(selected) {
 }
 
 async function initializePosBranch() {
+  const previousBranchId = activeOrderBranchId.value
   const generation = ++posContextGeneration
   activeOrderBranchId.value = ''
   posContextLoading.value = true
@@ -106,18 +107,11 @@ async function initializePosBranch() {
     if (generation !== posContextGeneration) return
     const payload = response.data?.data || response.data
     let branch
-    if (restaurantContext.activeRole === 'barista') {
-      const restaurant = restaurantContext.activeRestaurant
-      if (!restaurant) throw new Error('رستوران مجاز را انتخاب کنید.')
-      posBranches.value = (payload?.results || payload || []).filter(item => String(item.restaurant) === String(restaurant.id))
-      if (!posBranches.value.length) throw new Error('شعبه مجازی برای ثبت سفارش پیدا نشد.')
-      branch = posBranches.value[0]
-    } else {
-      const restaurant = resolveHojrehRestaurant(restaurantContext.restaurants)
-      restaurantContext.setActiveRestaurant(restaurant.id)
-      branch = resolveTaleghaniPosBranch(restaurantContext.restaurants, payload?.results || payload || []).branch
-      posBranches.value = [branch]
-    }
+    const restaurant = restaurantContext.activeRestaurant
+    if (!restaurant) throw new Error('رستوران مجاز را انتخاب کنید.')
+    posBranches.value = (payload?.results || payload || []).filter(item => String(item.restaurant) === String(restaurant.id))
+    if (!posBranches.value.length) throw new Error('شعبه مجازی برای ثبت سفارش پیدا نشد.')
+    branch = posBranches.value.find(item => item.id === previousBranchId) || posBranches.value[0]
     activeOrderBranchId.value = branch.id
     await Promise.all([fetchCategories(), fetchItems()])
   } catch (cause) {

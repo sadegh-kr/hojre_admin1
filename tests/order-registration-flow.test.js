@@ -40,7 +40,7 @@ test('the shared top-level toast remains mounted across the POS route transition
 test('orders page exposes the existing POS route as a new order action', () => {
   assert.match(orderList, /<RouterLink v-if="auth\.isAdmin"[^>]*to="\/dashboard\/item-list">سفارش جدید<\/RouterLink>/)
   assert.doesNotMatch(sidebar, /label:\s*'سفارش جدید'/)
-  assert.match(itemList, /resolveTaleghaniPosBranch/)
+  assert.match(itemList, /String\(item\.restaurant\) === String\(restaurant\.id\)/)
   assert.doesNotMatch(itemList, /v-model(?:\.trim)?="activeOrderBranchId"/)
 })
 

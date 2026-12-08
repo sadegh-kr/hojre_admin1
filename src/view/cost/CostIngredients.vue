@@ -36,7 +36,7 @@
         <footer><button class="row-action" @click="openEdit(item)">ویرایش</button><button class="row-action waste" :disabled="!item.waste_eligible" @click="openWaste(item)">ثبت ضایعات</button><button class="danger-action" @click="remove(item)">حذف</button></footer>
       </article>
       <div v-if="loading" class="empty-resource">در حال دریافت مواد اولیه…</div>
-      <div v-else-if="!ingredients.length" class="empty-resource">ماده اولیه‌ای پیدا نشد.</div>
+      <div v-else-if="!error && !ingredients.length" class="empty-resource">ماده اولیه‌ای پیدا نشد.</div>
     </div>
 
     <div v-if="pagination.total_pages > 1" class="resource-pagination">
@@ -106,7 +106,7 @@ async function load() {
   try {
     const [metadata, data, categoryData] = await Promise.all([
       meta.units.length ? Promise.resolve(meta) : API.meta(),
-      API.operationalIngredients({ search: query.value, is_active: activeFilter.value, page: pagination.page, page_size: pagination.page_size }),
+      API.operationalIngredients({ search: query.value || undefined, is_active: activeFilter.value || undefined, page: pagination.page, page_size: pagination.page_size }),
       API.materialCategories({ page_size: 200, is_active: true }),
     ])
     Object.assign(meta, metadata)
