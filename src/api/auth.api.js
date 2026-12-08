@@ -58,6 +58,7 @@ class AuthAPI extends BaseAPI {
     getAdminUsers(params = {}) { return this.get('user/admin/users/', { params }) }
     updateAdminRole(id, admin_role) { return this.patch(`user/admin/users/${id}/role/`, { admin_role }) }
     getRestaurantStaff(restaurant) { return this.get(`user/admin/restaurants/${restaurant}/staff/`) }
+    createRestaurantStaff(restaurant, data) { return this.post(`user/admin/restaurants/${restaurant}/staff/`, data) }
     setRestaurantStaffRole(restaurant, user, data) { return this.patch(`user/admin/restaurants/${restaurant}/staff/${user}/`, data) }
     revokeRestaurantStaffRole(restaurant, user) { return this.delete(`user/admin/restaurants/${restaurant}/staff/${user}/`) }
 }

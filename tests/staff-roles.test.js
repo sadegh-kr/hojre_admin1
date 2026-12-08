@@ -75,8 +75,8 @@ test('the owner can assign and revoke a scoped role using the actual manager com
   assert.match(ui.text(), /شعبه مجاز/)
   assert.doesNotMatch(ui.text(), /خارجی/)
   const selects = ui.all(el => el.type === 'select')
-  selects[0].props['onUpdate:modelValue']('u1')
-  selects[1].props['onUpdate:modelValue']('purchase_manager')
+  selects[1].props['onUpdate:modelValue']('u1')
+  selects[2].props['onUpdate:modelValue']('purchase_manager')
   const checkbox = ui.all(el => el.type === 'input' && el.props.type === 'checkbox')[0]
   checkbox.props['onUpdate:modelValue'](['b1'])
   await flush()

@@ -3,11 +3,19 @@
     <header><h2>نقش کارکنان این رستوران</h2><p>نقش و شعبه‌ها فقط برای {{ context.activeRestaurant?.name }} ثبت می‌شوند.</p></header>
     <p v-if="error" class="form-error" role="alert">{{ error }}</p>
     <form class="staff-form" @submit.prevent="assign">
-      <label>جستجوی کارمند<input v-model.trim="search" placeholder="نام یا شماره موبایل" @input="searchPeople"></label>
-      <label>کارمند<select v-model="userId" required><option value="">انتخاب کارمند</option><option v-for="person in people" :key="person.id" :value="person.id">{{ person.fullname }} · {{ person.phone_number }}</option></select></label>
+      <label>عملیات<select v-model="creating"><option :value="false">تعیین دسترسی حساب موجود</option><option :value="true">ساخت حساب کارمند</option></select></label>
+      <template v-if="creating">
+        <label>نام کارمند<input v-model.trim="employee.fullname" required maxlength="100"></label>
+        <label>شماره همراه<input v-model.trim="employee.phone_number" required inputmode="numeric" dir="ltr"></label>
+        <label>رمز اولیه<input v-model="employee.password" required type="password" minlength="8" autocomplete="new-password"></label>
+      </template>
+      <template v-else>
+        <label>جستجوی کارمند<input v-model.trim="search" placeholder="نام یا شماره موبایل" @input="searchPeople"></label>
+        <label>کارمند<select v-model="userId" required><option value="">انتخاب کارمند</option><option v-for="person in people" :key="person.id" :value="person.id">{{ person.fullname }} · {{ person.phone_number }}</option></select></label>
+      </template>
       <label>نقش<select v-model="role"><option value="barista">باریستا</option><option value="purchase_manager">مسئول خرید</option></select></label>
       <fieldset><legend>شعب مجاز</legend><label v-for="branch in branches" :key="branch.id" class="branch-option"><input v-model="selectedBranches" type="checkbox" :value="branch.id">{{ branch.name }}</label><small v-if="!branches.length">شعبه‌ای در این رستوران پیدا نشد.</small></fieldset>
-      <button class="admin-button admin-button--primary" :disabled="saving || !userId || !selectedBranches.length">{{ saving ? 'در حال ذخیره…' : 'ثبت نقش' }}</button>
+      <button class="admin-button admin-button--primary" :disabled="saving || (!creating && !userId) || !selectedBranches.length">{{ saving ? 'در حال ذخیره…' : creating ? 'ساخت کارمند و ثبت دسترسی' : 'ثبت نقش' }}</button>
     </form>
     <div class="staff-assignments"><h3>کارکنان دارای دسترسی</h3><p v-if="loading">در حال دریافت…</p><p v-else-if="!memberships.length">دسترسی ثبت‌شده‌ای وجود ندارد.</p><article v-for="member in memberships" :key="member.user_id"><div><strong>{{ member.name }}</strong><span>{{ roleLabel(member.role) }} · {{ branchNames(member.branches) }}</span></div><button v-if="member.role !== 'legacy'" type="button" class="admin-button admin-button--secondary admin-button--sm" :disabled="saving" @click="revoke(member)">لغو نقش</button></article></div>
   </section>
@@ -20,6 +28,8 @@ import { getApiErrorMessage } from '@/api/error'
 import { useRestaurantStore } from '@/store/restaurant'
 const context = useRestaurantStore(), memberships = ref([]), branches = ref([]), people = ref([]), search = ref(''), userId = ref(''), role = ref('barista'), selectedBranches = ref([]), loading = ref(false), saving = ref(false), error = ref('')
 let generation = 0, peopleGeneration = 0, searchTimer
+const creating = ref(false)
+const employee = ref({ fullname: '', phone_number: '', password: '' })
 const roleLabel = role => ({ legacy: 'دسترسی قبلی', barista: 'باریستا', purchase_manager: 'مسئول خرید' })[role] || role
 const branchNames = ids => ids.length ? ids.map(id => branches.value.find(branch => String(branch.id) === String(id))?.name || 'شعبه نامشخص').join('، ') : 'همه شعب مجاز قبلی'
 async function loadPeople() {
@@ -43,10 +53,20 @@ async function load() {
   finally { if (request === generation) loading.value = false }
 }
 async function assign() {
-  if (saving.value || !userId.value || !selectedBranches.value.length) return
+  if (saving.value || (!creating.value && !userId.value) || !selectedBranches.value.length) return
   const restaurant = context.activeRestaurantId
   saving.value = true; error.value = ''
-  try { await authApi.setRestaurantStaffRole(restaurant, userId.value, { role: role.value, branches: selectedBranches.value }); if (restaurant === context.activeRestaurantId) await load() }
+  try {
+    const assignment = { role: role.value, branches: selectedBranches.value }
+    if (creating.value) {
+      await authApi.createRestaurantStaff(restaurant, { ...employee.value, ...assignment })
+      employee.value = { fullname: '', phone_number: '', password: '' }
+      creating.value = false
+    } else {
+      await authApi.setRestaurantStaffRole(restaurant, userId.value, assignment)
+    }
+    if (restaurant === context.activeRestaurantId) await load()
+  }
   catch (cause) { if (restaurant === context.activeRestaurantId) error.value = getApiErrorMessage(cause) }
   finally { saving.value = false }
 }

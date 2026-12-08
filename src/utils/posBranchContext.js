@@ -1,4 +1,4 @@
-const HOJREH_RESTAURANT_SLUG = 'hojreh'
+const HOJREH_RESTAURANT_SLUGS = new Set(['hojreh', 'hojre-staging'])
 const TALEGHANI_BRANCH_NAME = 'شعبه طالقانی'
 
 function normalize(value) {
@@ -12,14 +12,14 @@ function normalize(value) {
 
 export function resolveHojrehRestaurant(restaurants) {
   const hojrehRestaurants = (restaurants || []).filter(
-    restaurant => String(restaurant.slug || '').trim().toLowerCase() === HOJREH_RESTAURANT_SLUG
+    restaurant => HOJREH_RESTAURANT_SLUGS.has(String(restaurant.slug || '').trim().toLowerCase())
   )
 
   if (hojrehRestaurants.length === 0) {
     throw new Error('دسترسی به رستوران حجره برای این حساب تعریف نشده است.')
   }
   if (hojrehRestaurants.length > 1) {
-    throw new Error('پیکربندی رستوران حجره مبهم است؛ بیش از یک رستوران با شناسهٔ hojreh یافت شد.')
+    throw new Error('پیکربندی رستوران حجره مبهم است؛ بیش از یک رستوران با شناسهٔ حجره یافت شد.')
   }
 
   return hojrehRestaurants[0]

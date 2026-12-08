@@ -20,6 +20,12 @@ test('POS resolves Hojreh before requesting its authorized branches', () => {
   assert.equal(resolveHojrehRestaurant([otherRestaurant, hojreh]).id, 'hojreh-id')
 })
 
+test('POS accepts the production Hojreh slug and rejects ambiguous matches', () => {
+  const production = { ...hojreh, slug: 'hojre-staging' }
+  assert.equal(resolveTaleghaniPosBranch([production], [taleghani]).branch.id, taleghani.id)
+  assert.throws(() => resolveHojrehRestaurant([production, { ...hojreh, id: 'duplicate' }]), /مبهم/)
+})
+
 test('POS rejects missing, unauthorized, and ambiguous Taleghani configuration', () => {
   assert.throws(
     () => resolveTaleghaniPosBranch([hojreh], []),
